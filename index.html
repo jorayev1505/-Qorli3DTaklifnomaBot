@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#07152c">
+<title>Sehrli 3D Taklifnoma</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#07152c;color:#fff}
+#scene{position:fixed;inset:0}canvas{display:block}
+.panel{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);width:min(94vw,460px);padding:15px;border:1px solid #ffffff35;border-radius:20px;background:#07152cdb;backdrop-filter:blur(12px);box-shadow:0 12px 40px #0008}
+h1{font-size:19px;margin:0 0 5px;text-align:center;color:#ffe6a8}.sub{font-size:12px;text-align:center;color:#cbd8ef;margin-bottom:12px}
+label{display:block;font-size:12px;color:#dce7f7;margin:8px 0 4px}
+input,textarea{width:100%;border:1px solid #ffffff35;border-radius:10px;padding:10px;background:#ffffff12;color:#fff;font:inherit;font-size:14px;outline:none}
+textarea{resize:vertical;min-height:52px}input::placeholder,textarea::placeholder{color:#aebbd0}
+.actions{display:flex;gap:8px;margin-top:10px}.actions button{flex:1;border:0;border-radius:11px;padding:11px 8px;font-weight:700;font-size:13px;background:#e9b95b;color:#24170a}
+.actions button.secondary{background:#ffffff20;color:#fff}.hint{font-size:10px;color:#aebbd0;text-align:center;margin-top:8px}
+#toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#10294b;color:#fff;padding:9px 14px;border-radius:20px;font-size:12px;opacity:0;transition:opacity .2s;pointer-events:none}
+@media(max-height:650px){.panel{bottom:6px;padding:10px}.sub{margin-bottom:5px}label{margin-top:5px}.hint{display:none}}
+</style>
+</head>
+<body>
+<div id="scene"></div><div id="toast"></div>
+<section class="panel">
+  <h1>❄️ Sehrli 3D taklifnoma</h1>
+  <div class="sub">Ism va tilakni yozing — qorli uy siz uchun bezanadi</div>
+  <label for="guest">Taklif qilinayotgan inson ismi</label>
+  <input id="guest" maxlength="32" placeholder="Masalan, Kumush" value="Kumush">
+  <label for="message">Taklifnoma matni</label>
+  <textarea id="message" maxlength="180">Sizni sehrli qish oqshomiga taklif qilamiz! ❤️</textarea>
+  <div class="actions">
+    <button id="apply">✨ Yangilash</button>
+    <button id="share" class="secondary">↗ Ulashish</button>
+  </div>
+  <div class="hint">3D uyni barmoq bilan aylantiring va yaqinlashtiring.</div>
+</section>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+import { TextGeometry } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/geometries/TextGeometry.js';
+import { FontLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/FontLoader.js';
+
+const host=document.querySelector('#scene');
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x07152c); scene.fog=new THREE.Fog(0x07152c,18,42);
+const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,100); camera.position.set(10,8,13);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false}); renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.setSize(innerWidth,innerHeight); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.outputColorSpace=THREE.SRGBColorSpace; host.appendChild(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement); controls.enableDamping=true; controls.target.set(0,2,0); controls.minDistance=7; controls.maxDistance=25; controls.maxPolarAngle=Math.PI*.48;
+scene.add(new THREE.HemisphereLight(0xb9d7ff,0x26304c,2));
+const moonLight=new THREE.DirectionalLight(0xc9ddff,2.2); moonLight.position.set(-7,12,7); moonLight.castShadow=true; scene.add(moonLight);
+const warm=new THREE.PointLight(0xffb75a,35,16); warm.position.set(0,3.2,3); scene.add(warm);
+const mat=(color,rough=.8)=>new THREE.MeshStandardMaterial({color,roughness:rough});
+const wood=mat(0x76503a), roofMat=mat(0x243b55), snowMat=mat(0xf1f7ff), dark=mat(0x18283b), glass=new THREE.MeshStandardMaterial({color:0xffc66e,emissive:0xff9d32,emissiveIntensity:1.8}), green=mat(0x174b3b), trunk=mat(0x51372a);
+function box(w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
+function cone(r,h,m,x,y,z,n=8){const o=new THREE.Mesh(new THREE.ConeGeometry(r,h,n),m);o.position.set(x,y,z);o.castShadow=true;scene.add(o);return o}
+const ground=new THREE.Mesh(new THREE.CircleGeometry(14,64),mat(0xdceaff));ground.rotation.x=-Math.PI/2;ground.position.y=-.08;ground.receiveShadow=true;scene.add(ground);
+const base=new THREE.Mesh(new THREE.CylinderGeometry(7.5,7.8,.35,64),mat(0x8fa9c2));base.position.y=.1;scene.add(base);
+box(5,3.1,4,wood,0,1.85,0);
+const roof1=box(3.05,.22,4.5,roofMat,-1.25,3.75,0);roof1.rotation.z=-.58;
+const roof2=box(3.05,.22,4.5,roofMat,1.25,3.75,0);roof2.rotation.z=.58;
+const cap1=box(3.18,.18,4.6,snowMat,-1.25,3.9,0);cap1.rotation.z=-.58;
+const cap2=box(3.18,.18,4.6,snowMat,1.25,3.9,0);cap2.rotation.z=.58;
+box(5.15,.16,4.15,snowMat,0,3.35,0);
+for(const x of [-1.65,1.65]){box(.9,1.25,.12,glass,x,2,2.06);box(1,.12,.15,wood,x,2,2.15);box(.12,1.3,.15,wood,x,2,2.15);box(.95,.1,.15,wood,x,2.62,2.15);box(.08,1.2,.15,wood,x,2,2.15)}
+box(1.05,2,.18,dark,0,1.1,2.1);box(.78,1.7,.08,wood,0,1.1,2.22);
+const chimney=box(.65,1.5,.7,wood,-1.55,4.35,-.8);box(.8,.18,.85,snowMat,-1.55,5.1,-.8);
+for(let i=0;i<12;i++){const a=i/12*Math.PI*2;const x=Math.cos(a)*3.5,z=Math.sin(a)*3.5;const h=2+Math.random()*1.2;cone(.85,h,green,x,h/2,z);cone(.67,h*.75,snowMat,x,h*.78,z);box(.22,.7,.22,trunk,x,.35,z)}
+// snowy path and lanterns
+for(let i=0;i<5;i++){const z=3+i*.75;const p=box(1.7,.12,.58,mat(0xb5c8dc),0,.08,z);p.rotation.y=.04}
+for(const x of [-1.35,1.35]){const post=box(.12,1.1,.12,dark,x,.55,5);box(.42,.42,.42,glass,x,1.2,5);const l=new THREE.PointLight(0xffbd63,7,4);l.position.set(x,1.4,5);scene.add(l)}
+// little heart sign made of spheres and rotated boxes
+function heart(x,y,z,s){const red=new THREE.MeshStandardMaterial({color:0xd8294b,roughness:.28,metalness:.1});const a=new THREE.Mesh(new THREE.SphereGeometry(.28*s,20,16),red);a.scale.set(1,1,.45);a.position.set(x-.17*s,y,z);scene.add(a);const b=a.clone();b.position.x=x+.17*s;scene.add(b);const tip=new THREE.Mesh(new THREE.ConeGeometry(.35*s,.48*s,3),red);tip.rotation.z=Math.PI;tip.scale.z=.45;tip.position.set(x,y-.29*s,z);scene.add(tip)}
+heart(0,3.1,2.28,1.1);
+const snowCount=1100, positions=new Float32Array(snowCount*3), speeds=new Float32Array(snowCount);
+for(let i=0;i<snowCount;i++){positions[i*3]=(Math.random()-.5)*28;positions[i*3+1]=Math.random()*17;positions[i*3+2]=(Math.random()-.5)*28; speeds[i]=.012+Math.random()*.025}
+const snowGeo=new THREE.BufferGeometry();snowGeo.setAttribute('position',new THREE.BufferAttribute(positions,3));const snow=new THREE.Points(snowGeo,new THREE.PointsMaterial({color:0xffffff,size:.075,transparent:true,opacity:.9}));scene.add(snow);
+// decorative warm bulbs around front roofline
+for(let i=0;i<17;i++){const x=-2.35+i*.294;const bulb=new THREE.Mesh(new THREE.SphereGeometry(.075,12,10),new THREE.MeshBasicMaterial({color:0xffc45d}));bulb.position.set(x,3.55,2.15);scene.add(bulb)}
+let labelSprite;
+function makeLabel(text){if(labelSprite){scene.remove(labelSprite);labelSprite.material.map?.dispose();labelSprite.material.dispose()}
+ const c=document.createElement('canvas');c.width=1024;c.height=220;const ctx=c.getContext('2d');ctx.fillStyle='rgba(7,21,44,.82)';ctx.roundRect(8,8,1008,204,34);ctx.fill();ctx.strokeStyle='#f4c56d';ctx.lineWidth=7;ctx.stroke();ctx.fillStyle='#ffe3a0';ctx.font='bold 76px Georgia';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text.slice(0,32),512,110);
+ const tex=new THREE.CanvasTexture(c);const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true}));sprite.scale.set(6.4,1.38,1);sprite.position.set(0,5.35,1.3);scene.add(sprite);labelSprite=sprite}
+makeLabel('Kumush');
+function update(){const name=document.querySelector('#guest').value.trim()||'Aziz mehmon';makeLabel(name);toast('Taklifnoma yangilandi!')}
+function toast(t){const el=document.querySelector('#toast');el.textContent=t;el.style.opacity=1;setTimeout(()=>el.style.opacity=0,1800)}
+document.querySelector('#apply').addEventListener('click',update);
+document.querySelector('#share').addEventListener('click',async()=>{const name=document.querySelector('#guest').value.trim()||'Aziz mehmon';const msg=document.querySelector('#message').value.trim();const shareText=`${name}, sizga 3D taklifnoma! ${msg}`;if(navigator.share){try{await navigator.share({title:'3D taklifnoma',text:shareText,url:location.href})}catch(e){}}else{try{await navigator.clipboard.writeText(shareText+' '+location.href);toast('Ulashish matni nusxalandi')}catch(e){toast('Brauzer menyusidan havolani nusxalang')}}});
+if(window.Telegram?.WebApp){Telegram.WebApp.ready();Telegram.WebApp.expand()}
+function animate(){requestAnimationFrame(animate);const p=snowGeo.attributes.position.array;for(let i=0;i<snowCount;i++){p[i*3+1]-=speeds[i];p[i*3]+=.003;if(p[i*3+1]<0){p[i*3+1]=16; p[i*3]=(Math.random()-.5)*28}}snowGeo.attributes.position.needsUpdate=true;controls.update();renderer.render(scene,camera)}
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>
